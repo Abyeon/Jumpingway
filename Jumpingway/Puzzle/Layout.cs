@@ -12,12 +12,13 @@ namespace Jumpingway.Puzzle;
 
 public class Layout(ParsedLayout file, CancellationToken token) : IAsyncDisposable
 {
-    public ParsedLayout File { get; } = file;
     public List<SharedGroup> Groups { get; } = [];
 
     public async Task LoadAsync()
     {
-        foreach (var furniture in File.InteriorFurniture)
+        await Service.Framework.Run(() => Service.HouseManager.ToggleRealFurniture(false));
+        
+        foreach (var furniture in file.InteriorFurniture)
         {
             var row = new FurnitureRowRef(furniture.RowId, HousingObjectType.Furniture);
             Groups.Add(new SharedGroup(row, token)
@@ -30,13 +31,27 @@ public class Layout(ParsedLayout file, CancellationToken token) : IAsyncDisposab
             });
         }
 
+        await Service.Framework.Run(() => Service.FixtureService.LoadFixtures(file.Fixtures));
         await Task.WhenAll(Groups.Select(g => g.LoadAsync()));
-        await Service.Framework.Run(() => SnapHelper.Snap(Groups),token);
+        Service.HouseManager.OnFurnitureSnap += OnFurnitureSnap;
+    }
+
+    private void OnFurnitureSnap()
+    {
+        SnapHelper.Snap(Groups);
     }
 
     public async ValueTask DisposeAsync()
     {
+        Service.HouseManager.OnFurnitureSnap -= OnFurnitureSnap;
+        
         await Task.WhenAll(Groups.Select(g => g.DisposeAsync().AsTask()));
+        await Service.Framework.Run(() =>
+        {
+            Service.HouseManager.ToggleRealFurniture(true);
+            Service.FixtureService.PlaceOldFixtures();
+        });
+        
         Groups.Clear();
     }
 }

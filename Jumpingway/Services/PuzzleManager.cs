@@ -14,6 +14,7 @@ namespace Jumpingway.Services;
 public class PuzzleManager : IAsyncDisposable
 {
     public Layout? LoadedLayout { get; set; }
+    public bool InPuzzle => LoadedLayout is not null;
     
     private readonly CancellationTokenSource cts = new();
 
@@ -26,11 +27,7 @@ public class PuzzleManager : IAsyncDisposable
     {
         if (LoadedLayout is not null)
         {
-            Task.Run(async () =>
-            {
-                await LoadedLayout.DisposeAsync();
-                LoadedLayout = null;
-            });
+            Task.Run(QuitPuzzleAsync);
         }
     }
 
@@ -47,9 +44,22 @@ public class PuzzleManager : IAsyncDisposable
         if (TryReadAny(bytes, out var parsedLayout))
         {
             Service.Log.Verbose($"Read {parsedLayout.InteriorFurniture.Count} furniture entries from {filePath}");
-            LoadedLayout = new Layout(parsedLayout, cts.Token);
-            await LoadedLayout.LoadAsync();
+            await LoadPuzzleAsync(parsedLayout);
         }
+    }
+
+    public async Task LoadPuzzleAsync(ParsedLayout parsedLayout)
+    { 
+        LoadedLayout = new Layout(parsedLayout, cts.Token);
+        await LoadedLayout.LoadAsync();
+    }
+
+    public async Task QuitPuzzleAsync()
+    {
+        if (LoadedLayout is null) return;
+        
+        await LoadedLayout.DisposeAsync();
+        LoadedLayout = null;
     }
 
     // Try all schemas

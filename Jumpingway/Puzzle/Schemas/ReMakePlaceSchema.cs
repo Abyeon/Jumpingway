@@ -75,6 +75,7 @@ public class ReMakePlaceSchema : ILayoutParser
 
             if (floor == 255 || part == 255 || !TryGetFixtureFromItem(fixture.ItemId, out var id)) continue;
             
+            Service.Log.Verbose($"Added new fixture with Floor {floor}, Part {part}, Id {id}");
             parsedLayout.Fixtures.Add(new Fixture
             {
                 Floor = floor,
@@ -116,7 +117,7 @@ public class ReMakePlaceSchema : ILayoutParser
     private static bool TryGetFixtureFromItem(uint itemId, out int id)
     {
         id = 0;
-        if (Service.DataManager.GetExcelSheet<Item>().TryGetRow(itemId, out var row)) return false;
+        if (!Service.DataManager.GetExcelSheet<Item>().TryGetRow(itemId, out var row)) return false;
         if (row.AdditionalData.Is<HousingInterior>() || row.AdditionalData.Is<HousingExterior>())
         {
             id = (int)row.AdditionalData.RowId;

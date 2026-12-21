@@ -26,4 +26,5 @@ public struct Fixture
     public byte Floor;
     public byte Part;
     public int Id;
+    public sbyte Stain;
 }

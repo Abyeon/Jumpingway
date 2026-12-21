@@ -24,11 +24,16 @@ public class MainWindow : Window
 
         if (ImGui.Button("Load from file"))
         {
-            fileDialogManager.OpenFileDialog("Open Layout File", ".json,.gz", (success, path) =>
+            fileDialogManager.OpenFileDialog("Open Layout File", "Layout Files{.json,.gz}", (success, path) =>
             {
                 if (!success) return;
                 Task.Run(() => Service.PuzzleManager.LoadFromFileAsync(path));
             });
+        }
+
+        if (ImGui.Button("Stop playing"))
+        {
+            Task.Run(() => Service.PuzzleManager.QuitPuzzleAsync());
         }
     }
 }

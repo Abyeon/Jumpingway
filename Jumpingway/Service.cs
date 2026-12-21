@@ -1,5 +1,4 @@
-﻿using System;
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
@@ -18,16 +17,22 @@ public class Service
 
     internal static PuzzleManager PuzzleManager { get; set; } = null!;
     internal static GroupFunctions GroupFunctions { get; set; } = null!;
+    internal static HouseManager HouseManager { get; set; } = null!;
+    internal static FixtureService FixtureService { get; set; } = null!;
 
     public static async Task LoadAsync(IDalamudPluginInterface pluginInterface)
     {
         await pluginInterface.CreateAsync<Service>();
         PuzzleManager = new PuzzleManager();
         GroupFunctions = new GroupFunctions();
+        HouseManager = new HouseManager();
+        FixtureService = new FixtureService();
     }
     
     public static async ValueTask DisposeAsync()
     {
         await PuzzleManager.DisposeAsync();
+        await HouseManager.DisposeAsync();
+        await FixtureService.DisposeAsync();
     }
 }
