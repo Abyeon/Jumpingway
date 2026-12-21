@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.0.0.1</Version>
+      <!-- Manifest fields (see https://github.com/goatcorp/DalamudPackager/blob/827d88dc/DalamudPackager/DalamudPackager.cs#L420) -->
+      <Author>Abyeon</Author>
+      <Name>Jumpingway</Name>
+      <Punchline>Jump puzzles, without traveling!</Punchline>
+      <Description>Lets you load layout files from the Puzzle Archive or your PC in a safe manner.</Description>
+      <RepoUrl>https://github.com/Abyeon/Jumpingway</RepoUrl>
+      <Tags>jump;puzzle;archive;strange;housing;other</Tags>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,85 @@
+﻿using System;
+using System.Diagnostics.CodeAnalysis;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using Dalamud.Game.ClientState;
+using Jumpingway.Puzzle;
+using Jumpingway.Puzzle.Schemas;
+
+namespace Jumpingway.Services;
+
+public class PuzzleManager : IAsyncDisposable
+{
+    public Layout? LoadedLayout { get; set; }
+    
+    private readonly CancellationTokenSource cts = new();
+
+    public PuzzleManager()
+    {
+        Service.ClientState.ZoneInit += OnZoneInit;
+    }
+
+    private void OnZoneInit(ZoneInitEventArgs obj)
+    {
+        if (LoadedLayout is not null)
+        {
+            Task.Run(async () =>
+            {
+                await LoadedLayout.DisposeAsync();
+                LoadedLayout = null;
+            });
+        }
+    }
+
+    public async Task LoadFromFileAsync(string filePath)
+    {
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException("Puzzle file not found", filePath);
+        }
+        
+        if (LoadedLayout != null) await LoadedLayout.DisposeAsync();
+        ReadOnlySpan<byte> bytes = await File.ReadAllBytesAsync(filePath);
+        
+        if (TryReadAny(bytes, out var parsedLayout))
+        {
+            Service.Log.Verbose($"Read {parsedLayout.InteriorFurniture.Count} furniture entries from {filePath}");
+            LoadedLayout = new Layout(parsedLayout, cts.Token);
+            await LoadedLayout.LoadAsync();
+        }
+    }
+
+    // Try all schemas
+    private static bool TryReadAny(ReadOnlySpan<byte> bytes, [NotNullWhen(true)] out ParsedLayout? parsedLayout)
+    {
+        foreach (var parser in Parsers)
+            if (parser.TryRead(bytes, out parsedLayout))
+                return true;
+        
+        parsedLayout = null;
+        return false;
+    }
+
+    // Stinky reflection but I can be lazy in the future for more schemas
+    private static readonly ILayoutParser[] Parsers = Assembly.GetExecutingAssembly()
+                                                              .GetTypes()
+                                                              .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ILayoutParser).IsAssignableFrom(t))
+                                                              .Select(t => (ILayoutParser)Activator.CreateInstance(t)!)
+                                                              .ToArray();
+    
+    public async ValueTask DisposeAsync()
+    {
+        Service.ClientState.ZoneInit -= OnZoneInit;
+        
+        if (LoadedLayout is not null)
+        {
+            await LoadedLayout.DisposeAsync();
+            LoadedLayout = null;
+        }
+        
+        await cts.CancelAsync();
+    }
+}
