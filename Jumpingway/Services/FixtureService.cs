@@ -38,6 +38,8 @@ public class FixtureService : IAsyncDisposable
         {
             LayoutWorld.SetInteriorFixture(fixture.Floor, fixture.Part, 0, fixture.Id, fixture.Stain);
         }
+        
+        interiorFixtureCache.Clear();
     }
     
     private void CopyCurrentFixtures()
