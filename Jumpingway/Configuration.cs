@@ -7,9 +7,7 @@ namespace Jumpingway;
 public class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 0;
-
-    public bool IsConfigWindowMovable { get; set; } = true;
-    public bool SomePropertyToBeSavedAndWithADefault { get; set; } = true;
+    public string PuzzleArchiveToken { get; set; } = string.Empty;
 
     // The below exists just to make saving less cumbersome
     public void Save()
