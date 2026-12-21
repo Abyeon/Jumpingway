@@ -55,7 +55,7 @@ public class PuzzleManager : IAsyncDisposable
     // Try all schemas
     private static bool TryReadAny(ReadOnlySpan<byte> bytes, [NotNullWhen(true)] out ParsedLayout? parsedLayout)
     {
-        foreach (var parser in Parsers)
+        foreach (var parser in Parsers.Value)
             if (parser.TryRead(bytes, out parsedLayout))
                 return true;
         
@@ -64,11 +64,11 @@ public class PuzzleManager : IAsyncDisposable
     }
 
     // Stinky reflection but I can be lazy in the future for more schemas
-    private static readonly ILayoutParser[] Parsers = Assembly.GetExecutingAssembly()
-                                                              .GetTypes()
-                                                              .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ILayoutParser).IsAssignableFrom(t))
-                                                              .Select(t => (ILayoutParser)Activator.CreateInstance(t)!)
-                                                              .ToArray();
+    private static readonly Lazy<ILayoutParser[]> Parsers = new(() => Assembly.GetExecutingAssembly()
+                                                                              .GetTypes()
+                                                                              .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ILayoutParser).IsAssignableFrom(t))
+                                                                              .Select(t => (ILayoutParser)Activator.CreateInstance(t)!)
+                                                                              .ToArray()); 
     
     public async ValueTask DisposeAsync()
     {

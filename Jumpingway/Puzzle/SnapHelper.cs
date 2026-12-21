@@ -97,7 +97,7 @@ public static unsafe class SnapHelper
             ClearDirtySnap(stainInfo);
         }
 
-        // Re-disable collision (this all occurs in the same frame, so the player never actually can hit any of the collision)
+        // Re-enable collision (even tho its probably enabled)
         foreach (var group in groups)
         {
             if (group.Data.IsNull) continue;
