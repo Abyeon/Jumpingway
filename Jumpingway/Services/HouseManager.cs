@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Threading.Tasks;
 using Dalamud.Hooking;
 using Dalamud.Utility.Signatures;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
+using FFXIVClientStructs.FFXIV.Client.LayoutEngine;
 using FFXIVClientStructs.Interop;
 using Jumpingway.Furniture;
 
@@ -12,17 +14,25 @@ namespace Jumpingway.Services;
 
 public class HouseManager : IAsyncDisposable
 {
-    internal event Action OnFurnitureSnap = null!;
+    public delegate void FurniturePhaseHandler(Vector3 position, float radius, ref bool shouldOverride);
+    
+    internal event Action? OnFurnitureSnap;
+    internal event FurniturePhaseHandler? OnFurniturePhase;
     
     private delegate void SnapFurnitureDelegate(nint housingLayoutController, bool onlySnapDirtyFurniture);
+    private delegate Pointer<LayoutWorld> PhaseFurnitureDelegate(Pointer<Vector3> position, float radius);
     
-    [Signature("E9 ?? ?? ?? ?? 48 83 C4 ?? 41 5C C3")]
-    private Hook<SnapFurnitureDelegate>? snapFurnitureHook;
+    [Signature("E9 ?? ?? ?? ?? 48 83 C4 ?? 41 5C C3", DetourName = nameof(SnapFurnitureDetour))]
+    private readonly Hook<SnapFurnitureDelegate>? snapFurnitureHook = null!;
+
+    [Signature("E9 ?? ?? ?? ?? C7 83 ?? ?? ?? ?? 00 00 00 00 0F 28 74 24", DetourName = nameof(PhaseFurnitureDetour))]
+    private readonly Hook<PhaseFurnitureDelegate>? phaseFurnitureHook = null!;
     
     public HouseManager()
     {
         Service.GameInteropProvider.InitializeFromAttributes(this);
         snapFurnitureHook?.Enable();
+        phaseFurnitureHook?.Enable();
     }
     
     #region FurnitureToggling
@@ -107,10 +117,34 @@ public class HouseManager : IAsyncDisposable
 
         snapFurnitureHook!.Original(housingLayoutController, onlySnapDirtyFurniture);
     }
+
+    private Pointer<LayoutWorld> PhaseFurnitureDetour(Pointer<Vector3> position, float radius)
+    {
+        try
+        {
+            unsafe
+            {
+                var shouldOverride = false;
+                OnFurniturePhase?.Invoke(*position.Value, radius, ref shouldOverride);
+                if (shouldOverride)
+                {
+                    Service.Log.Debug("Cancelling Phase event!");
+                    return LayoutWorld.Instance();
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Service.Log.Error(e, "An error occured while handling a Furniture Phase event");
+        }
+        
+        return phaseFurnitureHook!.Original(position, radius);
+    }
     
     public async ValueTask DisposeAsync()
     {
         snapFurnitureHook?.Dispose();
+        phaseFurnitureHook?.Dispose();
         
         await Service.Framework.Run(() =>
         {

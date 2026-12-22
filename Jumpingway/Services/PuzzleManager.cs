@@ -38,7 +38,7 @@ public class PuzzleManager : IAsyncDisposable
             throw new FileNotFoundException("Puzzle file not found", filePath);
         }
         
-        if (LoadedLayout != null) await LoadedLayout.DisposeAsync();
+        await QuitPuzzleAsync();
         ReadOnlySpan<byte> bytes = await File.ReadAllBytesAsync(filePath);
         
         if (TryReadAny(bytes, out var parsedLayout))
@@ -46,6 +46,21 @@ public class PuzzleManager : IAsyncDisposable
             Service.Log.Verbose($"Read {parsedLayout.InteriorFurniture.Count} furniture entries from {filePath}");
             await LoadPuzzleAsync(parsedLayout);
         }
+    }
+
+    public bool TryLoadFromData(ReadOnlySpan<byte> data)
+    {
+        if (LoadedLayout is not null)
+            Task.Run(QuitPuzzleAsync);
+
+        if (TryReadAny(data, out var parsedLayout))
+        {
+            Service.Log.Verbose($"Read {parsedLayout.InteriorFurniture.Count}");
+            Task.Run(() => LoadPuzzleAsync(parsedLayout), cts.Token);
+            return true;
+        }
+
+        return false;
     }
 
     public async Task LoadPuzzleAsync(ParsedLayout parsedLayout)

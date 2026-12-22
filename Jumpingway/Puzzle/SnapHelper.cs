@@ -9,7 +9,7 @@ namespace Jumpingway.Puzzle;
 
 public static unsafe class SnapHelper
 {
-    public static void Snap(List<SharedGroup> groups)
+    public static void Snap(ref List<SharedGroup> groups)
     {
         // Disable all collision
         foreach (var group in groups)
