@@ -7,13 +7,16 @@ using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 using Jumpingway.Furniture;
+using Jumpingway.Puzzle.Capabilities;
+using Jumpingway.Puzzle.Capabilities.Helpers;
 using Jumpingway.Puzzle.Schemas;
 
 namespace Jumpingway.Puzzle;
 
 public class Layout(ParsedLayout file, CancellationToken token) : IAsyncDisposable
 {
-    public List<SharedGroup> Groups = [];
+    public readonly List<SharedGroup> Groups = [];
+    public ICapability[] Capabilities = [];
 
     public async Task LoadAsync()
     {
@@ -34,47 +37,27 @@ public class Layout(ParsedLayout file, CancellationToken token) : IAsyncDisposab
 
         await Service.Framework.Run(() => Service.FixtureService.LoadFixtures(file.Fixtures));
         await Task.WhenAll(Groups.Select(g => g.LoadAsync()));
-        Service.HouseManager.OnFurnitureSnap += OnFurnitureSnap;
-        Service.HouseManager.OnFurniturePhase += OnFurniturePhase;
+        
+        BuildCapabilities();
     }
 
-    private void OnFurnitureSnap(ref bool shouldOverride)
+    private void BuildCapabilities()
     {
-        shouldOverride = true;
-        SnapHelper.Snap(ref Groups);
-    }
-    
-    private bool unphasing;
-    
-    private void OnFurniturePhase(Vector3 position, float radius, ref bool shouldOverride)
-    {
-        shouldOverride = true;
-        if (PhaseHelper.TryPhase(ref Groups, position, radius) && !unphasing)
-        {
-            unphasing = true;
-            Service.Framework.Update += OnUpdate;
-        }
-    }
+        List<ICapability> capabilities = [];
+        if (file.Capabilities.HasFlag(CapabilityFlags.Snapping))
+            capabilities.Add(new Snapping(Groups));
+        
+        if (file.Capabilities.HasFlag(CapabilityFlags.Phasing))
+            capabilities.Add(new Phasing(Groups));
 
-    private void OnUpdate(IFramework framework)
-    {
-        if (PhaseHelper.TryUnphase(ref Groups))
-        {
-            unphasing = false;
-            Service.Framework.Update -= OnUpdate;
-        }
+        Capabilities = capabilities.ToArray();
+
+        foreach (var capability in Capabilities) capability.Enable();
     }
     
     public async ValueTask DisposeAsync()
     {
-        Service.HouseManager.OnFurnitureSnap -= OnFurnitureSnap;
-        Service.HouseManager.OnFurniturePhase -= OnFurniturePhase;
-
-        if (unphasing)
-        {
-            Service.Framework.Update -= OnUpdate;
-            unphasing = false;
-        }
+        foreach (var capability in Capabilities) capability.Disable();
         
         await Task.WhenAll(Groups.Select(g => g.DisposeAsync().AsTask()));
         await Service.Framework.Run(() =>

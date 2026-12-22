@@ -6,13 +6,13 @@ using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Group;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Layer;
 using Jumpingway.Furniture;
 
-namespace Jumpingway.Puzzle;
+namespace Jumpingway.Puzzle.Capabilities.Helpers;
 
 public static class PhaseHelper
 {
     private static bool ObjectPhased;
     
-    public static unsafe bool TryPhase(ref List<SharedGroup> groups, Vector3 position, float radius)
+    public static unsafe bool TryPhase(List<SharedGroup> groups, Vector3 position, float radius)
     {
         foreach (var group in groups)
         {
@@ -35,7 +35,7 @@ public static class PhaseHelper
         return ObjectPhased;
     }
 
-    public static unsafe bool TryUnphase(ref List<SharedGroup> groups)
+    public static unsafe bool TryUnphase(List<SharedGroup> groups)
     {
         if (!ObjectPhased) return true;
 

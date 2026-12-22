@@ -5,11 +5,11 @@ using FFXIVClientStructs.FFXIV.Client.LayoutEngine.Node;
 using FFXIVClientStructs.Interop;
 using Jumpingway.Furniture;
 
-namespace Jumpingway.Puzzle;
+namespace Jumpingway.Puzzle.Capabilities.Helpers;
 
 public static unsafe class SnapHelper
 {
-    public static void Snap(ref List<SharedGroup> groups)
+    public static void Snap(List<SharedGroup> groups)
     {
         // Disable all collision
         foreach (var group in groups)

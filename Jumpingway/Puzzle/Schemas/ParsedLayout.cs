@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace Jumpingway.Puzzle.Schemas;
@@ -9,6 +10,7 @@ public class ParsedLayout
     public List<Furniture> InteriorFurniture { get; set; } = [];
     public List<Fixture> Fixtures { get; set; } = [];
     public uint InteriorLighting { get; set; }
+    public CapabilityFlags Capabilities { get; set; } = CapabilityFlags.Snapping | CapabilityFlags.Phasing | CapabilityFlags.Ghosting;
 }
 
 public struct Furniture
@@ -27,4 +29,13 @@ public struct Fixture
     public byte Part;
     public int Id;
     public sbyte Stain;
+}
+
+[Flags]
+public enum CapabilityFlags : byte
+{
+    None = 0,
+    Snapping = 1 << 0,
+    Phasing = 1 << 1,
+    Ghosting = 1 << 2
 }

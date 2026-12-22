@@ -43,6 +43,7 @@ public class SharedGroup : IAsyncDisposable
         }
         
         Token = token;
+        Service.Log.Verbose($"Spawning shared group {Id}");
     }
 
     public async Task LoadAsync()
