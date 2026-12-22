@@ -18,7 +18,7 @@ public class PuzzleArchiveService : IAsyncDisposable
 {
     public bool HasToken;
 
-    public List<SharedSave> SaveCache = [];
+    public List<SharedPuzzle> PuzzleCache = [];
     
     private readonly HttpClient client;
     private readonly CancellationTokenSource cts = new();
@@ -37,6 +37,7 @@ public class PuzzleArchiveService : IAsyncDisposable
     {
         if (TryGetToken(out var token))
         {
+            Plugin.Configuration.PuzzleArchiveToken = token; // in case user deletes puzzle archive plugin
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
             HasToken = true;
             return;
@@ -90,7 +91,7 @@ public class PuzzleArchiveService : IAsyncDisposable
         return await response.Content.ReadAsByteArrayAsync();
     }
 
-    public async Task<List<SharedPuzzle>> SharedPuzzles() => await Get<List<SharedPuzzle>>("shared");
+    public async Task<List<SharedPuzzle>> SharedPuzzles(bool refresh = false) => await Get<List<SharedPuzzle>>("shared");
     public async Task<byte[]> GetPuzzle(string sha256) => await GetRaw($"shared/{sha256}/records");
 
     public async Task LoadPuzzle(string sha256)

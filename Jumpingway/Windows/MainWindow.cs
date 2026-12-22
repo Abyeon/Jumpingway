@@ -35,5 +35,27 @@ public class MainWindow : Window
         {
             Task.Run(() => Service.PuzzleManager.QuitPuzzleAsync());
         }
+
+        if (ImGui.Button("Fetch Puzzles"))
+        {
+            if (Service.PuzzleArchive.HasToken)
+            {
+                Task.Run(async () =>
+                {
+                    Service.PuzzleArchive.PuzzleCache = await Service.PuzzleArchive.SharedPuzzles();
+                });
+            }
+        }
+
+        foreach (var puzzle in Service.PuzzleArchive.PuzzleCache)
+        {
+            if (ImGui.Selectable($"{puzzle.Name} by {puzzle.Builder}"))
+            {
+                Task.Run(async () =>
+                {
+                    await Service.PuzzleArchive.LoadPuzzle(puzzle.Saves[0].Sha256);
+                });
+            }
+        }
     }
 }

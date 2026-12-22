@@ -38,7 +38,11 @@ public class Layout(ParsedLayout file, CancellationToken token) : IAsyncDisposab
         Service.HouseManager.OnFurniturePhase += OnFurniturePhase;
     }
 
-    private void OnFurnitureSnap() => SnapHelper.Snap(ref Groups);
+    private void OnFurnitureSnap(ref bool shouldOverride)
+    {
+        shouldOverride = true;
+        SnapHelper.Snap(ref Groups);
+    }
     
     private bool unphasing;
     

@@ -14,9 +14,10 @@ namespace Jumpingway.Services;
 
 public class HouseManager : IAsyncDisposable
 {
+    public delegate void FurnitureSnapHandler(ref bool shouldOverride);
     public delegate void FurniturePhaseHandler(Vector3 position, float radius, ref bool shouldOverride);
     
-    internal event Action? OnFurnitureSnap;
+    internal event FurnitureSnapHandler? OnFurnitureSnap;
     internal event FurniturePhaseHandler? OnFurniturePhase;
     
     private delegate void SnapFurnitureDelegate(nint housingLayoutController, bool onlySnapDirtyFurniture);
@@ -108,7 +109,13 @@ public class HouseManager : IAsyncDisposable
     {
         try
         {
-            OnFurnitureSnap?.Invoke();
+            var shouldOverride = false;
+            OnFurnitureSnap?.Invoke(ref shouldOverride);
+            if (shouldOverride)
+            {
+                Service.Log.Verbose("Cancelling Snap event!");
+                return;
+            }
         }
         catch (Exception e)
         {
@@ -128,7 +135,7 @@ public class HouseManager : IAsyncDisposable
                 OnFurniturePhase?.Invoke(*position.Value, radius, ref shouldOverride);
                 if (shouldOverride)
                 {
-                    Service.Log.Debug("Cancelling Phase event!");
+                    Service.Log.Verbose("Cancelling Phase event!");
                     return LayoutWorld.Instance();
                 }
             }

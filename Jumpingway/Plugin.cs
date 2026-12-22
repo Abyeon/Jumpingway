@@ -22,9 +22,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
-        await Service.LoadAsync(PluginInterface);
-        
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        
+        await Service.LoadAsync(PluginInterface);
         
         MainWindow = new MainWindow();
         
