@@ -37,6 +37,7 @@ public class Layout(ParsedLayout file, CancellationToken token) : IAsyncDisposab
 
         await Service.Framework.Run(() => Service.FixtureService.LoadFixtures(file.Fixtures));
         await Task.WhenAll(Groups.Select(g => g.LoadAsync()));
+        await Service.Framework.Run(() => SnapHelper.Snap(Groups)); // game snaps furniture on load, so regardless of capability we should do this
         
         BuildCapabilities();
     }
@@ -49,6 +50,9 @@ public class Layout(ParsedLayout file, CancellationToken token) : IAsyncDisposab
         
         if (file.Capabilities.HasFlag(CapabilityFlags.Phasing))
             capabilities.Add(new Phasing(Groups));
+        
+        if (file.Capabilities.HasFlag(CapabilityFlags.Ghosting))
+            capabilities.Add(new Ghosting(Groups));
 
         Capabilities = capabilities.ToArray();
 
