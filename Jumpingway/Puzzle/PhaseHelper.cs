@@ -42,7 +42,7 @@ public static class PhaseHelper
         var localPlayer = Control.Instance()->LocalPlayer;
         if (localPlayer is null) return false;
         
-        Vector3 position = localPlayer->Position with { Y = localPlayer->Position.Y  + 0.5f };
+        Vector3 position = localPlayer->Position with { Y = localPlayer->Position.Y + 0.5f };
 
         var stillPhased = false;
         foreach (var group in groups)
@@ -95,6 +95,8 @@ public static class PhaseHelper
     public static unsafe void UnphaseGroup(SharedGroupLayoutInstance* group)
     {
         var stainInfo = (SharedGroupStainInfoEx*)group->StainInfo;
+        if (stainInfo is null) return;
+        
         stainInfo->Flags &= ~SharedGroupStainFlagsEx.Phased; // un-phase the shit
 
         foreach (var child in group->Instances.Instances)
