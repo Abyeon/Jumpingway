@@ -112,7 +112,6 @@ public class ReMakePlaceSchema : ILayoutParser
         
         return result.Unknown0;
     }
-        
 
     private static bool TryGetFixtureFromItem(uint itemId, out int id)
     {

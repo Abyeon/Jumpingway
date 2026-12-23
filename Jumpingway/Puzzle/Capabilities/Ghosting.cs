@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
-using System.Threading;
 using Dalamud.Plugin.Services;
 using Jumpingway.Furniture;
 using Jumpingway.Puzzle.Capabilities.Helpers;
