@@ -66,6 +66,11 @@ public class PuzzleManager : IAsyncDisposable
     public async Task LoadPuzzleAsync(ParsedLayout parsedLayout)
     { 
         await QuitPuzzleAsync();
+        if (!HouseManager.IsInside)
+        {
+            Service.ChatGui.PrintError("Cannot load a puzzle while outdoors... yet.");
+            return;
+        }
         
         LoadedLayout = new Layout(parsedLayout, cts.Token);
         await LoadedLayout.LoadAsync();
