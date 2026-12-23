@@ -27,7 +27,7 @@ public class MainWindow : Window
             fileDialogManager.OpenFileDialog("Open Layout File", "Layout Files{.json,.gz}", (success, path) =>
             {
                 if (!success) return;
-                Task.Run(() => Service.PuzzleManager.LoadFromFileAsync(path));
+                Task.Run(async () => await Service.PuzzleManager.LoadFromFileAsync(path));
             });
         }
 

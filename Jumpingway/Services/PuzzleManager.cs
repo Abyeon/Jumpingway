@@ -50,21 +50,23 @@ public class PuzzleManager : IAsyncDisposable
 
     public bool TryLoadFromData(ReadOnlySpan<byte> data)
     {
-        if (LoadedLayout is not null)
-            Task.Run(QuitPuzzleAsync);
-
         if (TryReadAny(data, out var parsedLayout))
         {
             Service.Log.Verbose($"Read {parsedLayout.InteriorFurniture.Count}");
             Task.Run(() => LoadPuzzleAsync(parsedLayout), cts.Token);
             return true;
         }
+        
+        if (LoadedLayout is not null)
+            Task.Run(QuitPuzzleAsync);
 
         return false;
     }
 
     public async Task LoadPuzzleAsync(ParsedLayout parsedLayout)
     { 
+        await QuitPuzzleAsync();
+        
         LoadedLayout = new Layout(parsedLayout, cts.Token);
         await LoadedLayout.LoadAsync();
     }
@@ -99,12 +101,8 @@ public class PuzzleManager : IAsyncDisposable
     {
         Service.ClientState.ZoneInit -= OnZoneInit;
         
-        if (LoadedLayout is not null)
-        {
-            await LoadedLayout.DisposeAsync();
-            LoadedLayout = null;
-        }
-        
+        await QuitPuzzleAsync();
         await cts.CancelAsync();
+        cts.Dispose();
     }
 }

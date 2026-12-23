@@ -41,7 +41,7 @@ public class PuzzleArchiveSchema : ILayoutParser
         var records = MemoryMarshal.Cast<byte, Record>(archive.Records);
 
         parsedLayout.TerritoryId = archive.TerritoryId ?? 0;
-        parsedLayout.InteriorLighting = archive.Interior?.Brightness ?? 5;
+        parsedLayout.InteriorLighting = (byte)(archive.Interior is not null ? float.Floor(archive.Interior.LightLevel * 5) : 0);
         var indoor = archive.Area.Equals("indoor", StringComparison.OrdinalIgnoreCase);
 
         // Parse furniture
@@ -77,7 +77,7 @@ public class PuzzleArchiveSchema : ILayoutParser
                 for (var part = 0; part < parts.Length; part++)
                 {
                     ref var id = ref parts[part];
-                    if (id == 0) continue;
+                    if (id <= 0) continue;
                     
                     parsedLayout.Fixtures.Add(new Fixture
                     {

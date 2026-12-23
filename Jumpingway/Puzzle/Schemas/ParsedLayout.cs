@@ -9,7 +9,7 @@ public class ParsedLayout
     public uint TerritoryId { get; set; }
     public List<Furniture> InteriorFurniture { get; set; } = [];
     public List<Fixture> Fixtures { get; set; } = [];
-    public uint InteriorLighting { get; set; }
+    public byte InteriorLighting { get; set; }
     public CapabilityFlags Capabilities { get; set; } = CapabilityFlags.Snapping | CapabilityFlags.Phasing | CapabilityFlags.Ghosting;
 }
 

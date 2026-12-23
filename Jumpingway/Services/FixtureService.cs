@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.LayoutEngine;
@@ -42,41 +43,39 @@ public class FixtureService : IAsyncDisposable
         interiorFixtureCache.Clear();
     }
     
-    private void CopyCurrentFixtures()
+    private unsafe void CopyCurrentFixtures()
     {
         if (isPreviewingFixtures) return;
         interiorFixtureCache.Clear();
-
-        for (byte i = 0; i < 4; i++)
-        {
-            var fixtures = GetInteriorFixtures(i);
-            if (fixtures.Length == 0) continue;
-            interiorFixtureCache.AddRange(fixtures);
-        }
-    }
-
-    private static unsafe Fixture[] GetInteriorFixtures(byte floorId)
-    {
-        if (!HousingManager.Instance()->IsInside()) return [];
-
+        
         var layout = LayoutWorld.Instance()->ActiveLayout;
-        if (layout == null) return [];
-
-        var ret = new Fixture[5];
-        var floorData = (nint)layout->IndoorAreaData + 0x28 + (floorId * 0x14);
-        for (byte i = 0; i < 5; i++)
+        if (layout == null) return;
+        
+        ReadOnlySpan<IndoorFloorLayoutData> floorData = new(Unsafe.AsPointer(ref layout->IndoorAreaData->Floor0), 4);
+        for (byte i = 0; i < floorData.Length; i++)
         {
-            var key = *(int*)(byte*)(floorData + (i * 4));
-            ret[i] = new Fixture
+            var floor = floorData[i];
+            ReadOnlySpan<int> parts = new(&floor, 5);
+            for (byte j = 0; j < parts.Length; j++)
             {
-                Floor = floorId,
-                Part = i,
-                Id = key,
-                Stain = -1
-            };
+                var id = parts[j];
+                sbyte stain = -1;
+                if (i == 4)
+                {
+                    stain = (sbyte)layout->IndoorAreaData->ExteriorStains[j];
+                }
+                
+                var fixture = new Fixture
+                {
+                    Floor = i,
+                    Part = j,
+                    Id = id,
+                    Stain = stain
+                };
+                
+                interiorFixtureCache.Add(fixture);
+            }
         }
-
-        return ret;
     }
 
     public async ValueTask DisposeAsync()

@@ -28,6 +28,7 @@ public class ReMakePlaceSchema : ILayoutParser
         if (rmpLayout?.InteriorFurniture is null) return false;
         
         var scale = rmpLayout.InteriorScale == 0 ? 1f : rmpLayout.InteriorScale;
+        parsedLayout.InteriorLighting = (byte)(rmpLayout.LightLevel.HasValue ? float.Floor(rmpLayout.LightLevel.Value * 5) : 0);
 
         var allFurniture = rmpLayout.InteriorFurniture.SelectMany(f => f.Attachments is { Count: > 0 } ? f.Attachments.Prepend(f) : [f]);
 
@@ -75,7 +76,6 @@ public class ReMakePlaceSchema : ILayoutParser
 
             if (floor == 255 || part == 255 || !TryGetFixtureFromItem(fixture.ItemId, out var id)) continue;
             
-            Service.Log.Verbose($"Added new fixture with Floor {floor}, Part {part}, Id {id}");
             parsedLayout.Fixtures.Add(new Fixture
             {
                 Floor = floor,
@@ -147,7 +147,7 @@ public class ReMakePlaceSchema : ILayoutParser
         return element.GetBoolean();
     }
     
-    private record RmpLayout(string? HouseSize, float InteriorScale, List<RmpFixture>? InteriorFixture, List<RmpFurniture>? InteriorFurniture);
+    private record RmpLayout(string? HouseSize, float InteriorScale, List<RmpFixture>? InteriorFixture, List<RmpFurniture>? InteriorFurniture, float? LightLevel);
     private record RmpTransform(List<float>? Location, List<float>? Rotation);
     private record RmpFixture(string? Level, string? Type, string? Name, uint ItemId);
     private record RmpFurniture(string? Name, uint ItemId, RmpTransform? Transform, Dictionary<string, JsonElement>? Properties, List<RmpFurniture>? Attachments);

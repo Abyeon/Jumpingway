@@ -16,7 +16,9 @@ namespace Jumpingway.Furniture;
 public class SharedGroup : IAsyncDisposable
 {
     public Pointer<SharedGroupLayoutInstance> Data;
-    private CancellationToken Token { get; init; }
+    
+    private readonly CancellationTokenSource cts;
+    private CancellationToken Token => cts.Token;
     
     private static uint IDCounter;
     public uint Id { get; } = Interlocked.Increment(ref IDCounter);
@@ -32,9 +34,10 @@ public class SharedGroup : IAsyncDisposable
     public ushort MaterialKey { get; init; }
     public bool Variant { get; init; }
 
-    public SharedGroup(FurnitureRowRef furniture, CancellationToken token = new())
+    public SharedGroup(FurnitureRowRef furniture, CancellationToken token = default)
     {
         Furniture = furniture;
+        cts = CancellationTokenSource.CreateLinkedTokenSource(token);
         
         if (!Service.DataManager.FileExists(Path))
         {
@@ -42,7 +45,6 @@ public class SharedGroup : IAsyncDisposable
             return;
         }
         
-        Token = token;
         Service.Log.Verbose($"Spawning shared group {Id}");
     }
 
@@ -54,7 +56,7 @@ public class SharedGroup : IAsyncDisposable
             UpdateTransform();
         }, Token);
 
-        await Task.Run(Init, Token);
+        await Init();
     }
 
     private unsafe bool TryCreateSharedGroup()
@@ -83,11 +85,13 @@ public class SharedGroup : IAsyncDisposable
 
     private async Task Init()
     {
-        if (Token.IsCancellationRequested || Data.IsNull) return;
+        Token.ThrowIfCancellationRequested();
+        if (Data.IsNull) return;
         
         while (!await Service.Framework.Run(IsLoaded, Token))
         {
-            if (Token.IsCancellationRequested || Data.IsNull) return;
+            Token.ThrowIfCancellationRequested();
+            if (Data.IsNull) return;
             await Service.Framework.DelayTicks(1, Token);
         }
 
@@ -208,6 +212,8 @@ public class SharedGroup : IAsyncDisposable
 
     private void StartStainTask()
     {
+        if (Token.IsCancellationRequested || Data.IsNull) return;
+        
         if (!stainTaskActive)
         {
             Service.Framework.Update += ApplyStainTask;
@@ -295,9 +301,9 @@ public class SharedGroup : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await cts.CancelAsync();
         await Service.Framework.Run(() =>
         {
-            if (Token.IsCancellationRequested) return;
             Service.Log.Verbose($"Disposing {Path}");
             StopStainTask();
 
@@ -307,6 +313,8 @@ public class SharedGroup : IAsyncDisposable
                 Service.GroupFunctions.Destroy(Data);
                 Data = null;
             }
-        }, Token);
+        });
+        
+        cts.Dispose();
     }
 }

@@ -30,10 +30,12 @@ public class Ghosting(List<SharedGroup> groups) : ICapability
     
     private void OnUpdate(IFramework framework)
     {
-        if (timer.ElapsedMilliseconds > IntervalMs)
+        if (timer.ElapsedMilliseconds <= IntervalMs) return;
+        timer.Restart();
+
+        if (GhostHelper.TryGhost(Groups, ref ghosted, ref OriginalPositions))
         {
-            timer.Restart();
-            GhostHelper.TryGhost(Groups, ref ghosted, ref OriginalPositions);
+            Service.Log.Verbose($"Ghosting: {ghosted.Count} furniture.");
         }
     }
 

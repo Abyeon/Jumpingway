@@ -14,6 +14,11 @@ namespace Jumpingway.Services;
 
 public class HouseManager : IAsyncDisposable
 {
+    internal static unsafe HousingManager* Manager  => HousingManager.Instance();
+    internal static unsafe bool IsInside => Manager != null && Manager->IndoorTerritory != null;
+    internal static unsafe bool IsOutside => Manager != null && Manager->OutdoorTerritory != null;
+    internal static bool InHousingArea => IsInside || IsOutside;
+    
     public delegate void FurnitureSnapHandler(ref bool shouldOverride);
     public delegate void FurniturePhaseHandler(Vector3 position, float radius, ref bool shouldOverride);
     
@@ -34,6 +39,45 @@ public class HouseManager : IAsyncDisposable
         Service.GameInteropProvider.InitializeFromAttributes(this);
         snapFurnitureHook?.Enable();
         phaseFurnitureHook?.Enable();
+    }
+
+    public static ReadOnlySpan<float> BrightnessValues => [1f, 0.8f, 0.6f, 0.4f, 0.2f, 0f];
+    public unsafe void SetBrightness(byte brightness)
+    {
+        Service.Log.Debug($"Trying to set brightness to {brightness} ({BrightnessValues[5 - brightness]})");
+        if (brightness > 5) return;
+        
+        var indoor = Manager->IndoorTerritory;
+        if (indoor is null) return;
+
+        var inverted = (byte)(5 - brightness);
+        var target = BrightnessValues[inverted];
+
+        float speed;
+        
+        if (indoor->IsBrightnessTransitioning)
+        {
+            speed = indoor->BrightnessCurrent < target ? 0.02f : -0.02f;
+        }
+        else
+        {
+            var curr = BrightnessValues[indoor->InvertedBrightness];
+            speed = curr < target ? 0.02f : -0.02f;
+            indoor->BrightnessCurrent = curr;
+        }
+        
+        indoor->BrightnessTarget = target;
+        indoor->IsBrightnessTransitioning = true;
+        indoor->BrightnessTransitionSpeed = speed;
+        indoor->InvertedBrightness = inverted;
+    }
+
+    public unsafe void ResetBrightness()
+    {
+        var indoor = Manager->IndoorTerritory;
+        if (indoor is null) return;
+        
+        SetBrightness((byte)(5 - indoor->SavedInvertedBrightness));
     }
     
     #region FurnitureToggling
